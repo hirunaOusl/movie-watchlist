@@ -2,6 +2,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import AppLayout from './components/layout/AppLayout'
 import Dashboard from './pages/Dashboard'
+import AllMovies from './pages/AllMovies'
 
 function App() {
   return (
@@ -10,7 +11,7 @@ function App() {
         <Route element={<AppLayout />}>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/movies" element={<h1>All Movies</h1>} />
+          <Route path="/movies" element={<AllMovies />} />
           <Route path="/watchlist" element={<h1>Watchlist</h1>} />
           <Route path="/watched" element={<h1>Watched</h1>} />
           <Route path="/favorites" element={<h1>Favorites</h1>} />
