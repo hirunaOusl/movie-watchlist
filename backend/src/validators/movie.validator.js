@@ -26,6 +26,7 @@ function validateMovie(data, isUpdate = false) {
     'rating',
     'review',
     'isFavorite',
+    'watchedDate',
   ];
 
   const fields = Object.keys(data);

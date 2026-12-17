@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Heart, Star, Clock3, Film, Plus, RefreshCw } from 'lucide-react'
-import { getMovies } from '../services/api'
+import { getMovies, getPosterUrl } from '../services/api'
 
 function Favorites() {
   const [movies, setMovies] = useState([])
@@ -97,24 +97,31 @@ function Favorites() {
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-          {movies.map((movie) => (
+          {movies.map((movie) => {
+            const posterSrc = getPosterUrl(movie.posterUrl)
+
+            return (
             <Link
               to={`/movies/${movie.id}`}
               key={movie.id}
               className="group overflow-hidden rounded-xl border border-outline bg-surface transition hover:-translate-y-1 hover:border-primary/60"
             >
               <div className="relative aspect-[2/3] overflow-hidden bg-surface-low">
-                {movie.posterUrl ? (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-text-muted">
+                  <Film size={38} />
+                  <span className="px-3 text-center text-xs">No Poster</span>
+                </div>
+
+                {posterSrc && (
                   <img
-                    src={movie.posterUrl}
+                    src={posterSrc}
                     alt={movie.title}
-                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                    loading="lazy"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none'
+                    }}
+                    className="absolute inset-0 h-full w-full bg-surface-low object-cover transition duration-300 group-hover:scale-105"
                   />
-                ) : (
-                  <div className="flex h-full flex-col items-center justify-center gap-3 text-text-muted">
-                    <Film size={38} />
-                    <span className="px-3 text-center text-xs">No Poster</span>
-                  </div>
                 )}
 
                 <div className="absolute right-3 top-3 rounded-full bg-black/70 p-2 text-primary">
@@ -142,7 +149,8 @@ function Favorites() {
                 </div>
               </div>
             </Link>
-          ))}
+            )
+          })}
         </div>
       )}
     </div>

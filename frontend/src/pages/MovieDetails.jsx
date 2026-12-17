@@ -12,13 +12,14 @@ import {
   UserRound,
   RefreshCw,
 } from 'lucide-react'
-import { getMovieById } from '../services/api'
+import { getMovieById, getPosterUrl } from '../services/api'
 
 function MovieDetails() {
   const { id } = useParams()
   const navigate = useNavigate()
 
   const [movie, setMovie] = useState(null)
+  const [posterError, setPosterError] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -27,6 +28,7 @@ function MovieDetails() {
       try {
         setLoading(true)
         setError('')
+        setPosterError(false)
         const data = await getMovieById(id)
         setMovie(data)
       } catch (err) {
@@ -100,11 +102,12 @@ function MovieDetails() {
       <div className="grid gap-8 md:grid-cols-[280px_1fr] lg:grid-cols-[340px_1fr]">
         <div className="mx-auto w-full max-w-[280px] md:mx-0 md:max-w-none">
           <div className="aspect-[2/3] overflow-hidden rounded-2xl border border-outline bg-surface">
-            {movie.posterUrl ? (
+            {getPosterUrl(movie.posterUrl) && !posterError ? (
               <img
-                src={movie.posterUrl}
+                src={getPosterUrl(movie.posterUrl)}
                 alt={movie.title}
-                className="h-full w-full object-cover"
+                onError={() => setPosterError(true)}
+                className="h-full w-full bg-surface object-cover"
               />
             ) : (
               <div className="flex h-full flex-col items-center justify-center gap-3 text-text-muted">

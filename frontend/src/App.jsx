@@ -7,6 +7,7 @@ import Watchlist from './pages/Watchlist'
 import Watched from './pages/Watched'
 import Favorites from './pages/Favorites'
 import MovieDetails from './pages/MovieDetails'
+import MovieForm from './pages/MovieForm'
 
 function App() {
   return (
@@ -20,8 +21,9 @@ function App() {
           <Route path="/watched" element={<Watched />} />
           <Route path="/favorites" element={<Favorites />} />
           <Route path="/statistics" element={<h1>Statistics</h1>} />
-          <Route path="/movies/new" element={<h1>Add Movie</h1>} />
+          <Route path="/movies/new" element={<MovieForm />} />
           <Route path="/movies/:id" element={<MovieDetails />} />
+          <Route path="/movies/:id/edit" element={<MovieForm />} />
         </Route>
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>

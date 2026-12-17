@@ -11,7 +11,7 @@ import {
   LoaderCircle,
   AlertCircle,
 } from 'lucide-react'
-import { getMovies } from '../services/api'
+import { getMovies, getPosterUrl } from '../services/api'
 
 function Watched() {
   const [movies, setMovies] = useState([])
@@ -108,7 +108,10 @@ function Watched() {
       {!loading && !error && (
         movies.length > 0 ? (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {movies.map((movie) => (
+            {movies.map((movie) => {
+              const posterSrc = getPosterUrl(movie.posterUrl)
+
+              return (
               <Link
                 key={movie.id}
                 to={`/movies/${movie.id}`}
@@ -119,15 +122,15 @@ function Watched() {
                     <Film size={42} className="text-text-muted/40" />
                   </div>
 
-                  {movie.posterUrl && (
+                  {posterSrc && (
                     <img
-                      src={movie.posterUrl}
+                      src={posterSrc}
                       alt={movie.title}
                       loading="lazy"
                       onError={(e) => {
                         e.currentTarget.style.display = 'none'
                       }}
-                      className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                      className="absolute inset-0 h-full w-full bg-surface-low object-cover transition duration-300 group-hover:scale-105"
                     />
                   )}
 
@@ -166,7 +169,8 @@ function Watched() {
                   </div>
                 </div>
               </Link>
-            ))}
+              )
+            })}
           </div>
         ) : (
           <div className="flex min-h-72 flex-col items-center justify-center rounded-xl border border-dashed border-outline px-5 text-center">
