@@ -4,6 +4,7 @@ import AppLayout from './components/layout/AppLayout'
 import Dashboard from './pages/Dashboard'
 import AllMovies from './pages/AllMovies'
 import Watchlist from './pages/Watchlist'
+import Watched from './pages/Watched'
 
 function App() {
   return (
@@ -14,7 +15,7 @@ function App() {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/movies" element={<AllMovies />} />
           <Route path="/watchlist" element={<Watchlist />} />
-          <Route path="/watched" element={<h1>Watched</h1>} />
+          <Route path="/watched" element={<Watched />} />
           <Route path="/favorites" element={<h1>Favorites</h1>} />
           <Route path="/statistics" element={<h1>Statistics</h1>} />
           <Route path="/movies/new" element={<h1>Add Movie</h1>} />
