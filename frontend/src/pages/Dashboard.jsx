@@ -14,7 +14,7 @@ import {
   Play,
   RefreshCw,
 } from 'lucide-react'
-import { getMovies, getStatistics } from '../services/api'
+import { getMovies, getStatistics, getPosterUrl } from '../services/api'
 
 function Dashboard() {
   const [movies, setMovies] = useState([])
@@ -105,6 +105,7 @@ function Dashboard() {
   }
 
   const upNextMovie = plannedMovies[0]
+  const upNextPosterSrc = getPosterUrl(upNextMovie?.posterUrl)
 
   return (
     <div className="space-y-8">
@@ -157,10 +158,10 @@ function Dashboard() {
 
       {/* Up Next */}
       <section className="relative overflow-hidden rounded-2xl border border-outline bg-surface">
-        {upNextMovie?.posterUrl && (
+        {upNextPosterSrc && (
           <div
             className="absolute inset-0 bg-cover bg-center opacity-20"
-            style={{ backgroundImage: `url(${upNextMovie.posterUrl})` }}
+            style={{ backgroundImage: `url("${upNextPosterSrc}")` }}
           />
         )}
 
@@ -386,17 +387,22 @@ function SectionHeading({ title, link, linkText }) {
 }
 
 function MoviePoster({ movie, formatDate }) {
+  const [failedSrc, setFailedSrc] = useState(null)
+  const posterSrc = getPosterUrl(movie.posterUrl)
+
   return (
     <Link
       to={`/movies/${movie.id}`}
       className="w-36 shrink-0 md:w-40"
     >
       <div className="aspect-[2/3] overflow-hidden rounded-xl bg-surface">
-        {movie.posterUrl ? (
+        {posterSrc && failedSrc !== posterSrc ? (
           <img
-            src={movie.posterUrl}
+            src={posterSrc}
             alt={movie.title}
-            className="h-full w-full object-cover transition duration-300 hover:scale-105"
+            loading="lazy"
+            onError={() => setFailedSrc(posterSrc)}
+            className="h-full w-full bg-surface object-cover transition duration-300 hover:scale-105"
           />
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-text-muted">
@@ -415,13 +421,18 @@ function MoviePoster({ movie, formatDate }) {
 }
 
 function MovieThumbnail({ movie }) {
+  const [failedSrc, setFailedSrc] = useState(null)
+  const posterSrc = getPosterUrl(movie.posterUrl)
+
   return (
     <div className="h-16 w-12 shrink-0 overflow-hidden rounded-lg bg-background">
-      {movie.posterUrl ? (
+      {posterSrc && failedSrc !== posterSrc ? (
         <img
-          src={movie.posterUrl}
+          src={posterSrc}
           alt={movie.title}
-          className="h-full w-full object-cover"
+          loading="lazy"
+          onError={() => setFailedSrc(posterSrc)}
+          className="h-full w-full bg-background object-cover"
         />
       ) : (
         <div className="flex h-full items-center justify-center text-text-muted">
