@@ -1,84 +1,234 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Clock, RefreshCw } from 'lucide-react'
+import { getMovies, getStatistics } from '../services/api'
 
-import { useEffect, useState } from 'react'
-import {
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  Tooltip,
-  Legend,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-} from 'recharts'
-import {
-  Clock3,
-  Film,
-  Tags,
-  RefreshCw,
-} from 'lucide-react'
-import { getStatistics } from '../services/api'
-
-const CHART_COLORS = [
+const GENRE_COLORS = [
   '#E50914',
-  '#3B82F6',
-  '#22C55E',
+  '#3F91F8',
   '#FACC15',
+  '#22C55E',
   '#A855F7',
   '#06B6D4',
   '#F97316',
   '#EC4899',
 ]
 
+const DONUT_RADIUS = 46
+const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS
+
 function formatWatchTime(minutes) {
   const totalMinutes = Number(minutes) || 0
   const hours = Math.floor(totalMinutes / 60)
   const remainingMinutes = totalMinutes % 60
 
-  if (hours === 0) return `${remainingMinutes} min`
-  if (remainingMinutes === 0) return `${hours}h`
-
   return `${hours}h ${remainingMinutes}m`
 }
 
-function formatMonth(month) {
-  const date = new Date(`${month}-01T00:00:00`)
+function formatUpdatedDate(movies) {
+  let latestTimestamp = 0
 
-  if (Number.isNaN(date.getTime())) return month
-
-  return date.toLocaleDateString('en-US', {
-    month: 'short',
-    year: '2-digit',
+  movies.forEach((movie) => {
+    const candidate = new Date(movie.watchedDate || movie.addedDate || 0).getTime()
+    if (!Number.isNaN(candidate) && candidate > latestTimestamp) {
+      latestTimestamp = candidate
+    }
   })
+
+  const dateToFormat = latestTimestamp > 0 ? new Date(latestTimestamp) : new Date()
+
+  return dateToFormat.toLocaleDateString('en-US', {
+    month: 'short',
+    day: '2-digit',
+    year: 'numeric',
+  })
+}
+
+function buildLastSixMonths(viewingActivity = []) {
+  const activityMap = new Map()
+  let latestActivityDate = null
+
+  viewingActivity.forEach((entry) => {
+    if (!entry?.month) return
+    const count = Number(entry.count) || 0
+    activityMap.set(entry.month, count)
+
+    const parsed = new Date(`${entry.month}-01T00:00:00`)
+    if (!Number.isNaN(parsed.getTime())) {
+      if (!latestActivityDate || parsed > latestActivityDate) {
+        latestActivityDate = parsed
+      }
+    }
+  })
+
+  const now = new Date()
+  const anchor =
+    latestActivityDate && latestActivityDate > now ? latestActivityDate : now
+
+  const months = []
+  for (let offset = 5; offset >= 0; offset -= 1) {
+    const d = new Date(anchor.getFullYear(), anchor.getMonth() - offset, 1)
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+    const label = d.toLocaleDateString('en-US', { month: 'short' })
+    months.push({
+      key,
+      label,
+      count: activityMap.get(key) || 0,
+      isCurrent: offset === 0,
+    })
+  }
+
+  return months
 }
 
 function Statistics() {
   const [statistics, setStatistics] = useState(null)
+  const [movies, setMovies] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-
-  const loadStatistics = async () => {
-    try {
-      setLoading(true)
-      setError('')
-
-      const data = await getStatistics()
-      setStatistics(data)
-    } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        'Unable to load statistics. Please try again.'
-      )
-    } finally {
-      setLoading(false)
-    }
-  }
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
-    loadStatistics()
-  }, [])
+    const fetchStatistics = async () => {
+      try {
+        setLoading(true)
+        setError('')
+
+        const [statsData, moviesData] = await Promise.all([
+          getStatistics(),
+          getMovies(),
+        ])
+
+        setStatistics(statsData)
+        setMovies(Array.isArray(moviesData) ? moviesData : [])
+      } catch (err) {
+        setError(
+          err.response?.data?.message ||
+            'Unable to load statistics. Please try again.'
+        )
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchStatistics()
+  }, [reloadKey])
+
+  const totalMovies = statistics?.totalMovies ?? movies.length
+  const watchedCount = statistics?.watchedCount ?? 0
+  const totalWatchTime = Number(statistics?.totalWatchTime) || 0
+  const averageRating = Number(statistics?.averageRating || 0).toFixed(1)
+  const avgRuntime =
+    watchedCount > 0 ? Math.round(totalWatchTime / watchedCount) : 0
+
+  const genreSegments = useMemo(() => {
+    const raw = [...(statistics?.genreDistribution || [])]
+      .map((item) => ({
+        genre: item.genre || 'Unknown',
+        count: Number(item.count) || 0,
+      }))
+      .filter((item) => item.count > 0)
+      .sort((a, b) => b.count - a.count)
+
+    const totalCount = raw.reduce((sum, item) => sum + item.count, 0)
+    if (totalCount === 0) return []
+
+    let cumulativeLength = 0
+
+    return raw.map((item, idx) => {
+      const fraction = item.count / totalCount
+      const segmentLength = fraction * DONUT_CIRCUMFERENCE
+      const dashArray = `${segmentLength} ${Math.max(
+        DONUT_CIRCUMFERENCE - segmentLength,
+        0
+      )}`
+      const dashOffset = -cumulativeLength
+      cumulativeLength += segmentLength
+
+      return {
+        ...item,
+        percentage: Math.round(fraction * 100),
+        color: GENRE_COLORS[idx % GENRE_COLORS.length],
+        dashArray,
+        dashOffset,
+      }
+    })
+  }, [statistics])
+
+  const monthlyActivity = useMemo(
+    () => buildLastSixMonths(statistics?.viewingActivity || []),
+    [statistics]
+  )
+
+  const maxMonthlyCount = useMemo(() => {
+    const peak = Math.max(...monthlyActivity.map((m) => m.count), 0)
+    return peak > 0 ? peak : 1
+  }, [monthlyActivity])
+
+  const { ratedCount, ratingBuckets } = useMemo(() => {
+    const rated = movies.filter(
+      (m) =>
+        m.rating !== null &&
+        m.rating !== undefined &&
+        m.rating !== '' &&
+        Number.isFinite(Number(m.rating))
+    )
+
+    const counts = {
+      top: 0,
+      good: 0,
+      mid: 0,
+      low: 0,
+    }
+
+    rated.forEach((m) => {
+      const score = Number(m.rating)
+      if (score >= 9) counts.top += 1
+      else if (score >= 7) counts.good += 1
+      else if (score >= 5) counts.mid += 1
+      else if (score >= 1) counts.low += 1
+    })
+
+    const total = rated.length
+
+    const toWidth = (count) => {
+      if (total === 0 || count === 0) return 0
+      return Math.max(Math.round((count / total) * 100), 6)
+    }
+
+    return {
+      ratedCount: total,
+      ratingBuckets: [
+        {
+          label: '9–10',
+          count: counts.top,
+          widthPercent: toWidth(counts.top),
+          labelClass: 'text-rating',
+          barClass: 'bg-rating',
+        },
+        {
+          label: '7–8',
+          count: counts.good,
+          widthPercent: toWidth(counts.good),
+          labelClass: 'text-rating',
+          barClass: 'bg-rating',
+        },
+        {
+          label: '5–6',
+          count: counts.mid,
+          widthPercent: toWidth(counts.mid),
+          labelClass: 'text-[#A3ABBF]',
+          barClass: 'bg-status-planned',
+        },
+        {
+          label: '1–4',
+          count: counts.low,
+          widthPercent: toWidth(counts.low),
+          labelClass: 'text-[#A3ABBF]',
+          barClass: 'bg-[#F87171]',
+        },
+      ],
+    }
+  }, [movies])
 
   if (loading) {
     return (
@@ -91,11 +241,10 @@ function Statistics() {
   if (error) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 text-center">
-        <p className="text-text-muted">{error}</p>
-
+        <p className="text-[#A3ABBF]">{error}</p>
         <button
-          onClick={loadStatistics}
-          className="rounded-lg bg-primary px-5 py-2.5 font-semibold text-white transition hover:bg-primary-hover"
+          onClick={() => setReloadKey((k) => k + 1)}
+          className="rounded-xl bg-primary px-5 py-2.5 font-semibold text-white transition hover:bg-primary-hover"
         >
           Try Again
         </button>
@@ -103,228 +252,237 @@ function Statistics() {
     )
   }
 
-  const genreData = (statistics?.genreDistribution || []).map(
-    (item) => ({
-      name: item.genre,
-      value: Number(item.count) || 0,
-    })
-  )
-
-  const activityData = (statistics?.viewingActivity || []).map(
-    (item) => ({
-      month: formatMonth(item.month),
-      movies: Number(item.count) || 0,
-    })
-  )
-
-  const totalWatchTime = Number(statistics?.totalWatchTime) || 0
+  const updatedLabel = formatUpdatedDate(movies)
 
   return (
-    <div className="space-y-8">
-
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-8">
       {/* Page Heading */}
-      <div>
-        <h1 className="text-2xl font-bold md:text-3xl">
-          Statistics
-        </h1>
-        <p className="mt-1 text-sm text-text-muted">
-          Explore your movie collection and viewing activity.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-[28px] leading-[36px] font-bold tracking-[-0.25px] text-[#F9FAFB] sm:text-[32px] sm:leading-[40px]">
+            Viewing statistics
+          </h1>
+          <p className="mt-1 text-sm text-[#A3ABBF]">
+            Insights calculated from GET /api/statistics across your{' '}
+            {totalMovies} logged {totalMovies === 1 ? 'film' : 'films'}.
+          </p>
+        </div>
+
+        <span className="inline-flex items-center gap-2 rounded-full border border-[#3B475C] bg-surface px-4 py-2 text-xs font-semibold tracking-[0.25px] text-[#F9FAFB] tabular-nums">
+          Updated {updatedLabel}
+        </span>
       </div>
 
-      {/* Total Watch Time */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="rounded-xl border border-outline bg-surface p-5">
+      {/* Top Row: Big Total Watch Time + Genre Donut Chart */}
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Total Watch Time Hero Card */}
+        <article className="flex flex-col justify-between gap-6 rounded-2xl border border-[#3B475C] bg-surface p-6 lg:col-span-5 lg:p-8">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-text-muted">
-              Total Watch Time
-            </span>
-            <Clock3 className="text-primary" size={22} />
-          </div>
-
-          <p className="mt-4 text-3xl font-bold">
-            {formatWatchTime(totalWatchTime)}
-          </p>
-
-          <p className="mt-2 text-xs text-text-muted">
-            Time spent watching completed movies
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-outline bg-surface p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-text-muted">
-              Movies Watched
-            </span>
-            <Film className="text-primary" size={22} />
-          </div>
-
-          <p className="mt-4 text-3xl font-bold">
-            {statistics?.watchedCount ?? 0}
-          </p>
-
-          <p className="mt-2 text-xs text-text-muted">
-            Completed movies in your collection
-          </p>
-        </div>
-      </section>
-
-      {/* Genre Distribution */}
-      <section className="rounded-xl border border-outline bg-surface p-5 md:p-6">
-        <div className="mb-5 flex items-center gap-3">
-          <Tags className="text-primary" size={21} />
-          <div>
-            <h2 className="text-lg font-bold">
-              Genre Distribution
+            <h2 className="text-lg font-semibold text-[#F9FAFB]">
+              Total watch time
             </h2>
-            <p className="mt-1 text-xs text-text-muted">
-              Your collection grouped by movie genre.
+            <Clock className="h-5 w-5 text-primary" aria-hidden="true" />
+          </div>
+
+          <div>
+            <p className="text-[36px] leading-[44px] font-bold tracking-[-0.5px] text-[#F9FAFB] tabular-nums lg:text-[44px] lg:leading-[52px]">
+              {formatWatchTime(totalWatchTime)}
+            </p>
+            <p className="mt-2 text-base text-[#A3ABBF] tabular-nums">
+              {totalWatchTime.toLocaleString()} minutes across {watchedCount}{' '}
+              watched {watchedCount === 1 ? 'movie' : 'movies'}
             </p>
           </div>
-        </div>
 
-        {genreData.length > 0 ? (
-          <div className="grid items-center gap-6 lg:grid-cols-2">
-            <div className="h-[280px] min-w-0">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={genreData}
-                    dataKey="value"
-                    nameKey="name"
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={65}
-                    outerRadius={105}
-                    paddingAngle={3}
-                  >
-                    {genreData.map((entry, index) => (
-                      <Cell
-                        key={entry.name}
-                        fill={CHART_COLORS[index % CHART_COLORS.length]}
-                      />
-                    ))}
-                  </Pie>
+          <div className="grid grid-cols-2 gap-4 border-t border-[#3B475C] pt-4">
+            <div>
+              <p className="text-xs font-semibold tracking-[0.25px] text-[#A3ABBF]">
+                Avg runtime
+              </p>
+              <p className="mt-1 text-xl leading-7 font-semibold text-[#F9FAFB] tabular-nums">
+                {avgRuntime} min
+              </p>
+            </div>
+            <div>
+              <p className="text-xs font-semibold tracking-[0.25px] text-[#A3ABBF]">
+                Average rating
+              </p>
+              <p className="mt-1 text-xl leading-7 font-semibold text-rating tabular-nums">
+                {averageRating} / 10
+              </p>
+            </div>
+          </div>
+        </article>
 
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#243044',
-                      border: '1px solid #3B475C',
-                      borderRadius: '10px',
-                      color: '#F9FAFB',
-                    }}
-                    formatter={(value) => [value, 'Movies']}
+        {/* Genre Distribution Donut Chart */}
+        <article className="flex flex-col gap-6 rounded-2xl border border-[#3B475C] bg-surface p-6 lg:col-span-7 lg:p-8">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-[#F9FAFB]">
+              Genre distribution
+            </h2>
+            <span className="text-sm text-[#A3ABBF] tabular-nums">
+              {totalMovies} {totalMovies === 1 ? 'title' : 'titles'}
+            </span>
+          </div>
+
+          <div className="flex flex-col items-center gap-8 sm:flex-row lg:gap-10">
+            {/* SVG Donut */}
+            <div className="relative h-44 w-44 shrink-0">
+              <svg
+                viewBox="0 0 120 120"
+                className="h-full w-full -rotate-90"
+                role="img"
+                aria-label="Genre distribution donut chart"
+              >
+                <circle
+                  cx="60"
+                  cy="60"
+                  r={DONUT_RADIUS}
+                  fill="none"
+                  stroke="#3B475C"
+                  strokeWidth="16"
+                />
+                {genreSegments.map((seg) => (
+                  <circle
+                    key={seg.genre}
+                    cx="60"
+                    cy="60"
+                    r={DONUT_RADIUS}
+                    fill="none"
+                    stroke={seg.color}
+                    strokeWidth="16"
+                    strokeDasharray={seg.dashArray}
+                    strokeDashoffset={seg.dashOffset}
                   />
-                </PieChart>
-              </ResponsiveContainer>
+                ))}
+              </svg>
+
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-2xl leading-8 font-semibold text-[#F9FAFB] tabular-nums">
+                  {totalMovies}
+                </span>
+                <span className="text-xs font-semibold tracking-[0.4px] text-[#A3ABBF]">
+                  MOVIES
+                </span>
+              </div>
             </div>
 
-            <div className="space-y-4">
-              {genreData.map((genre, index) => (
-                <div
-                  key={genre.name}
-                  className="flex items-center justify-between gap-3"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span
-                      className="h-3 w-3 shrink-0 rounded-full"
-                      style={{
-                        backgroundColor:
-                          CHART_COLORS[index % CHART_COLORS.length],
-                      }}
-                    />
-                    <span className="truncate text-sm text-text-muted">
-                      {genre.name}
+            {/* Legend */}
+            {genreSegments.length > 0 ? (
+              <div className="grid w-full flex-1 grid-cols-1 gap-3.5 sm:grid-cols-2">
+                {genreSegments.map((seg) => (
+                  <div
+                    key={seg.genre}
+                    className="flex items-center justify-between gap-2 rounded-xl bg-[#141C2B] p-3"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        className="h-3 w-3 shrink-0 rounded-full"
+                        style={{ backgroundColor: seg.color }}
+                      />
+                      <span className="truncate text-xs font-semibold tracking-[0.25px] text-[#F9FAFB]">
+                        {seg.genre}
+                      </span>
+                    </div>
+                    <span className="shrink-0 text-sm text-[#A3ABBF] tabular-nums">
+                      {seg.percentage}% ({seg.count})
                     </span>
                   </div>
+                ))}
+              </div>
+            ) : (
+              <div className="w-full flex-1 rounded-xl border border-dashed border-[#3B475C] px-4 py-8 text-center text-sm text-[#A3ABBF]">
+                Add movies to see your genre breakdown.
+              </div>
+            )}
+          </div>
+        </article>
+      </section>
 
-                  <span className="text-sm font-semibold">
-                    {genre.value}
+      {/* Bottom Row: Monthly Activity Bar Chart + Rating Distribution */}
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Monthly Viewing Activity */}
+        <article className="flex flex-col gap-6 rounded-2xl border border-[#3B475C] bg-surface p-6 lg:col-span-7 lg:p-8">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-[#F9FAFB]">
+              Monthly viewing activity
+            </h2>
+            <span className="text-sm text-[#A3ABBF] tabular-nums">
+              Last 6 months
+            </span>
+          </div>
+
+          <div className="flex h-52 items-end justify-between gap-3 pt-4 sm:gap-4">
+            {monthlyActivity.map((item) => {
+              const barHeightPx =
+                item.count > 0
+                  ? Math.max(Math.round((item.count / maxMonthlyCount) * 136), 20)
+                  : 6
+
+              return (
+                <div
+                  key={item.key}
+                  className="flex h-full flex-1 flex-col items-center justify-end gap-2"
+                >
+                  <span className="text-xs font-semibold text-[#F9FAFB] tabular-nums">
+                    {item.count}
+                  </span>
+                  <div
+                    style={{ height: `${barHeightPx}px` }}
+                    className={`w-full max-w-[44px] rounded-t-xl transition-all duration-300 ${
+                      item.count === 0
+                        ? 'bg-[#3B475C]/50'
+                        : item.isCurrent
+                          ? 'bg-rating'
+                          : 'bg-primary'
+                    }`}
+                  />
+                  <span
+                    className={`text-xs font-semibold tracking-[0.25px] ${
+                      item.isCurrent ? 'text-[#F9FAFB]' : 'text-[#A3ABBF]'
+                    }`}
+                  >
+                    {item.label}
                   </span>
                 </div>
-              ))}
-            </div>
+              )
+            })}
           </div>
-        ) : (
-          <EmptyMessage message="Add movies to see your genre distribution." />
-        )}
-      </section>
+        </article>
 
-      {/* Viewing Activity */}
-      <section className="rounded-xl border border-outline bg-surface p-5 md:p-6">
-        <div className="mb-6">
-          <h2 className="text-lg font-bold">
-            Viewing Activity
-          </h2>
-          <p className="mt-1 text-xs text-text-muted">
-            Number of movies watched each month.
-          </p>
-        </div>
-
-        {activityData.length > 0 ? (
-          <div className="h-[320px] min-w-0">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={activityData}
-                margin={{
-                  top: 10,
-                  right: 10,
-                  left: -15,
-                  bottom: 5,
-                }}
-              >
-                <CartesianGrid
-                  stroke="#3B475C"
-                  strokeDasharray="3 3"
-                  vertical={false}
-                />
-
-                <XAxis
-                  dataKey="month"
-                  tick={{ fill: '#A3ABBF', fontSize: 12 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-
-                <YAxis
-                  allowDecimals={false}
-                  tick={{ fill: '#A3ABBF', fontSize: 12 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#243044',
-                    border: '1px solid #3B475C',
-                    borderRadius: '10px',
-                    color: '#F9FAFB',
-                  }}
-                  formatter={(value) => [value, 'Movies Watched']}
-                />
-
-                <Bar
-                  dataKey="movies"
-                  name="Movies Watched"
-                  fill="#E50914"
-                  radius={[6, 6, 0, 0]}
-                  maxBarSize={55}
-                />
-              </BarChart>
-            </ResponsiveContainer>
+        {/* Rating Distribution */}
+        <article className="flex flex-col gap-5 rounded-2xl border border-[#3B475C] bg-surface p-6 lg:col-span-5 lg:p-8">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-[#F9FAFB]">
+              Rating distribution
+            </h2>
+            <span className="text-sm text-[#A3ABBF] tabular-nums">
+              {ratedCount} rated
+            </span>
           </div>
-        ) : (
-          <EmptyMessage message="Your viewing activity will appear here after you watch movies." />
-        )}
-      </section>
-    </div>
-  )
-}
 
-function EmptyMessage({ message }) {
-  return (
-    <div className="flex min-h-[180px] items-center justify-center rounded-xl border border-dashed border-outline px-4 text-center text-sm text-text-muted">
-      {message}
+          <div className="flex flex-col gap-3.5">
+            {ratingBuckets.map((bucket) => (
+              <div key={bucket.label} className="flex items-center gap-3">
+                <span
+                  className={`w-10 text-xs font-semibold tracking-[0.25px] tabular-nums ${bucket.labelClass}`}
+                >
+                  {bucket.label}
+                </span>
+                <div className="h-3 flex-1 overflow-hidden rounded-full bg-[#141C2B]">
+                  <div
+                    style={{ width: `${bucket.widthPercent}%` }}
+                    className={`h-full rounded-full transition-all duration-300 ${bucket.barClass}`}
+                  />
+                </div>
+                <span className="w-8 text-right text-sm text-[#A3ABBF] tabular-nums">
+                  {bucket.count}
+                </span>
+              </div>
+            ))}
+          </div>
+        </article>
+      </section>
     </div>
   )
 }
