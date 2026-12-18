@@ -1,5 +1,5 @@
 
-import { NavLink, Link } from 'react-router-dom'
+import { NavLink, Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import {
   Clapperboard,
   LayoutDashboard,
@@ -22,6 +22,37 @@ const navigation = [
 ]
 
 function TopNavbar() {
+
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  const searchValue =
+    location.pathname === '/movies'
+      ? searchParams.get('search') || ''
+      : ''
+
+  const handleSearch = (e) => {
+    const value = e.target.value
+
+    if (location.pathname === '/movies') {
+      const nextParams = new URLSearchParams(searchParams)
+
+      if (value.trim()) {
+        nextParams.set('search', value)
+      } else {
+        nextParams.delete('search')
+      }
+
+      setSearchParams(nextParams, { replace: true })
+    } else {
+      navigate(
+        value.trim()
+          ? `/movies?search=${encodeURIComponent(value)}`
+          : '/movies'
+      )
+    }
+  }
   return (
     <header className="sticky top-0 z-50 border-b border-outline bg-background">
       <div className="mx-auto flex h-20 max-w-[1600px] items-center justify-between gap-6 px-6">
@@ -44,10 +75,9 @@ function TopNavbar() {
               key={path}
               to={path}
               className={({ isActive }) =>
-                `flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                  isActive
-                    ? 'bg-surface text-white'
-                    : 'text-text-muted hover:bg-surface hover:text-white'
+                `flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${isActive
+                  ? 'bg-surface text-white'
+                  : 'text-text-muted hover:bg-surface hover:text-white'
                 }`
               }
             >
@@ -63,6 +93,8 @@ function TopNavbar() {
             <Search size={17} className="text-text-muted" />
             <input
               type="search"
+              value={searchValue}
+              onChange={handleSearch}
               placeholder="Search movies..."
               className="w-36 bg-transparent text-sm text-white outline-none placeholder:text-text-muted"
             />
