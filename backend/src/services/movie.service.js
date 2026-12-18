@@ -96,15 +96,14 @@ async function updateMovie(id, updates) {
       addedDate: currentMovie.addedDate,
     };
 
-    if (
-      updatedMovie.status === 'WATCHED' &&
-      currentMovie.status !== 'WATCHED'
-    ) {
-      updatedMovie.watchedDate = new Date().toISOString();
-    }
-
     if (updatedMovie.status !== 'WATCHED') {
       updatedMovie.watchedDate = '';
+    } else if (
+      updatedMovie.status === 'WATCHED' &&
+      currentMovie.status !== 'WATCHED' &&
+      !updates.watchedDate
+    ) {
+      updatedMovie.watchedDate = new Date().toISOString();
     }
 
     movies[movieIndex] = updatedMovie;

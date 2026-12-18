@@ -31,6 +31,11 @@ export const getMovieById = async (id) => {
   return response.data.data
 }
 
+export const deleteMovie = async (id) => {
+  const response = await api.delete(`/movies/${id}`)
+  return response.data
+}
+
 export const getStatistics = async () => {
   const response = await api.get('/statistics')
   return response.data.data
