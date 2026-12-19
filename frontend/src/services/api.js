@@ -1,10 +1,8 @@
 
 import axios from 'axios'
 
-export const BACKEND_URL = 'http://localhost:5000'
-
 const api = axios.create({
-  baseURL: `${BACKEND_URL}/api`,
+  baseURL: 'http://localhost:5000/api',
 })
 
 export const getPosterUrl = (posterUrl) => {
@@ -13,12 +11,11 @@ export const getPosterUrl = (posterUrl) => {
   const trimmed = posterUrl.trim()
   if (!trimmed) return ''
 
-  if (/^(https?:|blob:|data:)/i.test(trimmed)) {
+  if (/^https?:\/\//i.test(trimmed)) {
     return trimmed
   }
 
-  const normalizedPath = trimmed.replace(/\\/g, '/')
-  return `${BACKEND_URL}${normalizedPath.startsWith('/') ? '' : '/'}${normalizedPath}`
+  return ''
 }
 
 export const getMovies = async (params = {}) => {

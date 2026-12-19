@@ -23,8 +23,6 @@ function MovieForm() {
   const isEditing = Boolean(id)
 
   const [form, setForm] = useState(initialForm)
-  const [existingUploadedPoster, setExistingUploadedPoster] = useState('')
-  const [selectedPoster, setSelectedPoster] = useState(null)
   const [posterPreview, setPosterPreview] = useState('')
   const [previewError, setPreviewError] = useState(false)
   const [loading, setLoading] = useState(isEditing)
@@ -32,38 +30,27 @@ function MovieForm() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    return () => {
-      if (posterPreview && posterPreview.startsWith('blob:')) {
-        URL.revokeObjectURL(posterPreview)
-      }
-    }
-  }, [posterPreview])
-
-  useEffect(() => {
     if (!isEditing) return
 
     const fetchMovie = async () => {
       try {
         const movie = await getMovieById(id)
-        const trimmedPoster = movie.posterUrl?.trim() || ''
-        const isUploadedPath =
-          Boolean(trimmedPoster) && !/^(https?:|blob:|data:)/i.test(trimmedPoster)
+        const existingPosterUrl = movie.posterUrl?.trim() || ''
 
-        setExistingUploadedPoster(isUploadedPath ? trimmedPoster : '')
         setForm({
           title: movie.title || '',
           releaseYear: movie.releaseYear || '',
           genre: movie.genre || '',
           duration: movie.duration || '',
           director: movie.director || '',
-          posterUrl: isUploadedPath ? '' : trimmedPoster,
+          posterUrl: existingPosterUrl,
           description: movie.description || '',
           status: movie.status || 'PLANNED',
           isFavorite: Boolean(movie.isFavorite),
           watchedDate: movie.watchedDate || '',
         })
         setPreviewError(false)
-        setPosterPreview(getPosterUrl(trimmedPoster))
+        setPosterPreview(getPosterUrl(existingPosterUrl))
       } catch (err) {
         setError(err.response?.data?.message || 'Failed to load movie.')
       } finally {
@@ -83,78 +70,35 @@ function MovieForm() {
     }))
   }
 
-  const handlePosterChange = (e) => {
-    const file = e.target.files?.[0]
-
-    if (!file) {
-      setSelectedPoster(null)
-      setPreviewError(false)
-      setPosterPreview(getPosterUrl(form.posterUrl.trim() || existingUploadedPoster))
-      return
-    }
-
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp']
-
-    if (!allowedTypes.includes(file.type)) {
-      setError('Please select a JPG, PNG, or WEBP image.')
-      e.target.value = ''
-      setSelectedPoster(null)
-      setPreviewError(false)
-      setPosterPreview(getPosterUrl(form.posterUrl.trim() || existingUploadedPoster))
-      return
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      setError('Image size must be less than 5MB.')
-      e.target.value = ''
-      setSelectedPoster(null)
-      setPreviewError(false)
-      setPosterPreview(getPosterUrl(form.posterUrl.trim() || existingUploadedPoster))
-      return
-    }
-
-    setError('')
-    setPreviewError(false)
-    setSelectedPoster(file)
-    setPosterPreview(URL.createObjectURL(file))
-  }
-
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
 
     const payload = {
-        ...form,
-        releaseYear: Number(form.releaseYear),
-        duration: Number(form.duration),
-        director: form.director.trim(),
-        posterUrl: form.posterUrl.trim() || existingUploadedPoster,
-        description: form.description.trim(),
-        watchedDate: form.watchedDate || '',
-        }
-
-        const formData = new FormData()
-
-        Object.entries(payload).forEach(([key, value]) => {
-        formData.append(key, value)
-        })
-
-        if (selectedPoster) {
-        formData.append('poster', selectedPoster)
-        }
+      ...form,
+      releaseYear: Number(form.releaseYear),
+      duration: Number(form.duration),
+      director: form.director.trim(),
+      posterUrl: form.posterUrl.trim(),
+      description: form.description.trim(),
+      watchedDate: form.status === 'WATCHED' ? form.watchedDate || '' : '',
+    }
 
     try {
       setSaving(true)
 
       if (isEditing) {
-        await api.put(`/movies/${id}`, formData)
+        await api.put(`/movies/${id}`, payload)
         navigate(`/movies/${id}`)
       } else {
-        const response = await api.post('/movies', formData)
+        const response = await api.post('/movies', payload)
         navigate(`/movies/${response.data.data.id}`)
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to save movie. Please try again.')
+      setError(
+        err.response?.data?.message ||
+          'Failed to save movie. Please try again.'
+      )
     } finally {
       setSaving(false)
     }
@@ -280,58 +224,42 @@ function MovieForm() {
 
           <div className="space-y-4">
             <div>
-                <label className={labelClass}>Upload Movie Poster</label>
-
-                <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={handlePosterChange}
-                className="block w-full text-sm text-text-muted file:mr-4 file:rounded-lg file:border-0 file:bg-primary file:px-4 file:py-2.5 file:font-semibold file:text-white hover:file:bg-primary-hover"
-                />
-
-                <p className="mt-2 text-xs text-text-muted">
-                JPG, PNG or WEBP. Maximum size: 5MB.
-                </p>
-            </div>
-
-            {posterPreview && (
-                <div className="w-48">
-                <p className={labelClass}>Poster Preview</p>
-                {previewError ? (
-                  <div className="rounded-lg border border-yellow-500/30 bg-yellow-500/10 p-3 text-xs text-yellow-300">
-                    Could not load image from this URL. Please paste a direct image URL (ending in .jpg, .png, or .webp) instead of a webpage link, or upload an image file above.
-                  </div>
-                ) : (
-                  <img
-                      src={posterPreview}
-                      alt="Movie poster preview"
-                      onError={() => setPreviewError(true)}
-                      className="aspect-[2/3] w-40 rounded-lg border border-outline object-cover"
-                  />
-                )}
-                </div>
-            )}
-
-            <div>
-                <label className={labelClass}>Or Poster URL</label>
-                <input
+              <label className={labelClass}>Poster URL</label>
+              <input
                 name="posterUrl"
                 type="url"
                 value={form.posterUrl}
                 onChange={(e) => {
-                    handleChange(e)
-                    if (!selectedPoster) {
-                    setPreviewError(false)
-                    setPosterPreview(
-                      getPosterUrl(e.target.value.trim() || existingUploadedPoster)
-                    )
-                    }
+                  handleChange(e)
+                  setPreviewError(false)
+                  setPosterPreview(getPosterUrl(e.target.value))
                 }}
                 className={inputClass}
                 placeholder="https://example.com/poster.jpg"
-                />
+              />
+              <p className="mt-2 text-xs text-text-muted">
+                Paste a direct, publicly accessible image URL (JPG, PNG, or WEBP).
+              </p>
             </div>
-            </div>
+
+            {posterPreview && (
+              <div className="w-48">
+                <p className={labelClass}>Poster Preview</p>
+                {previewError ? (
+                  <div className="rounded-lg border border-yellow-500/30 bg-yellow-500/10 p-3 text-xs text-yellow-300">
+                    Could not load image from this URL. Please paste a direct image URL (ending in .jpg, .png, or .webp) instead of a webpage link.
+                  </div>
+                ) : (
+                  <img
+                    src={posterPreview}
+                    alt="Movie poster preview"
+                    onError={() => setPreviewError(true)}
+                    className="aspect-[2/3] w-40 rounded-lg border border-outline object-cover"
+                  />
+                )}
+              </div>
+            )}
+          </div>
 
           <div>
             <label className={labelClass}>Description</label>

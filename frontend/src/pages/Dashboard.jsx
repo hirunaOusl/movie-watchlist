@@ -533,7 +533,7 @@ function Dashboard() {
               continueWatchingQueue.map((movie) => (
                 <article
                   key={movie.id}
-                  className="flex items-center gap-4 rounded-2xl border border-[#3B475C] bg-surface p-4 transition-colors duration-150 hover:bg-[#293041]"
+                  className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#3B475C] bg-surface p-4 transition-colors duration-150 hover:bg-[#293041] sm:flex-nowrap sm:gap-4"
                 >
                   <Link
                     to={`/movies/${movie.id}`}
@@ -581,7 +581,7 @@ function Dashboard() {
                           `"${movie.title}" marked as Watched`
                         )
                       }
-                      className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#3B475C] px-4 py-2 text-xs font-semibold tracking-[0.25px] text-[#F9FAFB] transition-colors duration-150 hover:bg-primary hover:text-[#F9FAFB]"
+                      className="inline-flex min-h-[40px] w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#3B475C] px-4 py-2 text-xs font-semibold tracking-[0.25px] text-[#F9FAFB] transition-colors duration-150 hover:bg-primary hover:text-[#F9FAFB] sm:min-h-[44px] sm:w-auto"
                     >
                       <Check className="h-4 w-4" aria-hidden="true" />
                       <span>Mark watched</span>
@@ -596,7 +596,7 @@ function Dashboard() {
                           `Started watching "${movie.title}"`
                         )
                       }
-                      className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#3B475C] px-4 py-2 text-xs font-semibold tracking-[0.25px] text-[#F9FAFB] transition-colors duration-150 hover:bg-primary hover:text-[#F9FAFB]"
+                      className="inline-flex min-h-[40px] w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#3B475C] px-4 py-2 text-xs font-semibold tracking-[0.25px] text-[#F9FAFB] transition-colors duration-150 hover:bg-primary hover:text-[#F9FAFB] sm:min-h-[44px] sm:w-auto"
                     >
                       <Play className="h-4 w-4" aria-hidden="true" />
                       <span>Start</span>
@@ -670,7 +670,7 @@ function Dashboard() {
       <Link
         to="/movies/new"
         aria-label="Add Movie"
-        className="fixed right-5 bottom-20 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white shadow-lg hover:bg-primary-hover md:hidden"
+        className="fixed right-5 bottom-24 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white shadow-lg shadow-black/30 hover:bg-primary-hover md:hidden"
       >
         <Plus size={26} />
       </Link>
@@ -680,7 +680,7 @@ function Dashboard() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed right-6 bottom-6 z-50 flex items-center gap-3 rounded-2xl border border-[#6E798B] bg-[#3B475C] px-4 py-3 text-[#F9FAFB] shadow-2xl"
+          className="fixed right-4 bottom-24 left-4 z-50 flex items-center gap-3 rounded-2xl border border-[#6E798B] bg-[#3B475C] px-4 py-3 text-[#F9FAFB] shadow-2xl sm:right-6 sm:left-auto lg:bottom-6"
         >
           <CheckCircle2
             className="h-5 w-5 shrink-0 text-status-watched"
