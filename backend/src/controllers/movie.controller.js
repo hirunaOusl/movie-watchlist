@@ -36,22 +36,11 @@ const getMovieById = asyncHandler(async (req, res) => {
 
 // POST /api/movies
 const createMovie = asyncHandler(async (req, res) => {
-  const { poster, ...bodyData } = req.body || {};
+  const movieData = { ...(req.body || {}) };
 
-  if (typeof bodyData.posterUrl === 'string') {
-    bodyData.posterUrl = bodyData.posterUrl.trim();
+  if (typeof movieData.posterUrl === 'string') {
+    movieData.posterUrl = movieData.posterUrl.trim();
   }
-
-  const movieData = {
-    ...bodyData,
-    ...(req.file && {
-      posterUrl: `/uploads/posters/${req.file.filename}`,
-    }),
-  };
-
-  if (typeof movieData.isFavorite === 'string') {
-  movieData.isFavorite = movieData.isFavorite === 'true';
-}
 
   const validatedData = validateMovie(movieData);
   const movie = await movieService.createMovie(validatedData);
@@ -65,21 +54,10 @@ const createMovie = asyncHandler(async (req, res) => {
 
 // PUT /api/movies/:id
 const updateMovie = asyncHandler(async (req, res) => {
-  const { poster, ...bodyData } = req.body || {};
+  const movieData = { ...(req.body || {}) };
 
-  if (typeof bodyData.posterUrl === 'string') {
-    bodyData.posterUrl = bodyData.posterUrl.trim();
-  }
-
-  const movieData = {
-    ...bodyData,
-    ...(req.file && {
-      posterUrl: `/uploads/posters/${req.file.filename}`,
-    }),
-  };
-
-  if (typeof movieData.isFavorite === 'string') {
-    movieData.isFavorite = movieData.isFavorite === 'true';
+  if (typeof movieData.posterUrl === 'string') {
+    movieData.posterUrl = movieData.posterUrl.trim();
   }
 
   const validatedData = validateMovie(movieData, true);

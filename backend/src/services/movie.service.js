@@ -53,24 +53,33 @@ async function getMovieById(id) {
 async function createMovie(movieData) {
   return movieRepository.modifyMovies((movies) => {
     const status = movieData.status || 'PLANNED';
+    const releaseYear =
+      movieData.releaseYear !== undefined && movieData.releaseYear !== ''
+        ? Number(movieData.releaseYear)
+        : movieData.releaseYear;
+    const duration =
+      movieData.duration !== undefined && movieData.duration !== ''
+        ? Number(movieData.duration)
+        : movieData.duration;
 
     const newMovie = {
       id: randomUUID(),
       title: movieData.title.trim(),
-      releaseYear: movieData.releaseYear,
+      releaseYear,
       genre: movieData.genre,
-      duration: movieData.duration,
+      duration,
       director: movieData.director || '',
       posterUrl: movieData.posterUrl || '',
       description: movieData.description || '',
       status,
       rating: movieData.rating ?? null,
       review: movieData.review || '',
-      isFavorite: false,
+      isFavorite: Boolean(movieData.isFavorite),
       addedDate: new Date().toISOString(),
-      watchedDate: status === 'WATCHED'
-        ? new Date().toISOString()
-        : '',
+      watchedDate:
+        status === 'WATCHED'
+          ? movieData.watchedDate || new Date().toISOString()
+          : '',
     };
 
     movies.push(newMovie);
@@ -88,10 +97,27 @@ async function updateMovie(id, updates) {
     }
 
     const currentMovie = movies[movieIndex];
+    const normalizedUpdates = { ...updates };
+
+    if (
+      Object.hasOwn(normalizedUpdates, 'releaseYear') &&
+      normalizedUpdates.releaseYear !== '' &&
+      Number.isFinite(Number(normalizedUpdates.releaseYear))
+    ) {
+      normalizedUpdates.releaseYear = Number(normalizedUpdates.releaseYear);
+    }
+
+    if (
+      Object.hasOwn(normalizedUpdates, 'duration') &&
+      normalizedUpdates.duration !== '' &&
+      Number.isFinite(Number(normalizedUpdates.duration))
+    ) {
+      normalizedUpdates.duration = Number(normalizedUpdates.duration);
+    }
 
     const updatedMovie = {
       ...currentMovie,
-      ...updates,
+      ...normalizedUpdates,
       id: currentMovie.id,
       addedDate: currentMovie.addedDate,
     };

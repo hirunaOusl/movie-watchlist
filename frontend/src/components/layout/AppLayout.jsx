@@ -10,7 +10,7 @@ function AppLayout() {
         <TopNavbar />
       </div>
 
-      <main className="mx-auto w-full max-w-[1600px] px-4 py-6 pb-24 md:px-6 md:py-8 md:pb-8">
+      <main className="mx-auto w-full max-w-[1600px] px-4 py-6 pb-24 md:px-6 md:py-8 lg:pb-8">
         <Outlet />
       </main>
 

@@ -165,7 +165,7 @@ function Favorites() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed right-6 bottom-6 z-50 flex items-center gap-3 rounded-2xl border border-[#6E798B] bg-[#3B475C] px-4 py-3 text-[#F9FAFB] shadow-2xl"
+          className="fixed right-4 bottom-24 left-4 z-50 flex items-center gap-3 rounded-2xl border border-[#6E798B] bg-[#3B475C] px-4 py-3 text-[#F9FAFB] shadow-2xl sm:right-6 sm:left-auto lg:bottom-6"
         >
           <CheckCircle2
             className="h-5 w-5 shrink-0 text-status-watched"
