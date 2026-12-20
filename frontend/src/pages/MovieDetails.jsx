@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
   Film,
   Heart,
+  LoaderCircle,
   Pencil,
   Star,
   Trash2,
@@ -44,6 +45,10 @@ function MovieDetails() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [deleting, setDeleting] = useState(false)
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [isModalVisible, setIsModalVisible] = useState(false)
+  const closeTimerRef = useRef(null)
+  const cancelButtonRef = useRef(null)
 
   const [status, setStatus] = useState('PLANNED')
   const [watchedDate, setWatchedDate] = useState('')
@@ -205,18 +210,68 @@ function MovieDetails() {
     }
   }
 
-  const handleDelete = async () => {
-    if (!movie) return
+  const openDeleteModal = () => {
+    if (!movie || deleting) return
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current)
+      closeTimerRef.current = null
+    }
+    setShowDeleteModal(true)
+    requestAnimationFrame(() => {
+      setIsModalVisible(true)
+    })
+  }
 
-    const confirmed = window.confirm(
-      `Are you sure you want to delete "${movie.title}"?`
-    )
+  const closeDeleteModal = useCallback(() => {
+    if (deleting) return
+    setIsModalVisible(false)
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current)
+    }
+    closeTimerRef.current = setTimeout(() => {
+      setShowDeleteModal(false)
+      closeTimerRef.current = null
+    }, 180)
+  }, [deleting])
 
-    if (!confirmed) return
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!showDeleteModal) return
+
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    cancelButtonRef.current?.focus()
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        closeDeleteModal()
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [showDeleteModal, closeDeleteModal])
+
+  const handleConfirmDelete = async () => {
+    if (!movie || deleting) return
 
     try {
       setDeleting(true)
+      setError('')
       await deleteMovie(id)
+      setIsModalVisible(false)
+      setShowDeleteModal(false)
       navigate('/movies', { replace: true })
     } catch (err) {
       setError(
@@ -224,6 +279,8 @@ function MovieDetails() {
           'Failed to delete movie. Please try again.'
       )
       setDeleting(false)
+      setIsModalVisible(false)
+      setShowDeleteModal(false)
     }
   }
 
@@ -295,7 +352,7 @@ function MovieDetails() {
 
             <button
               type="button"
-              onClick={handleDelete}
+              onClick={openDeleteModal}
               disabled={deleting}
               className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#F87171] bg-[#690005] px-4 text-sm font-semibold text-[#FFDAD6] transition hover:bg-[#690003] disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -537,6 +594,88 @@ function MovieDetails() {
           </div>
         </section>
       </div>
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteModal && (
+        <div
+          onClick={closeDeleteModal}
+          className={`fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm transition-opacity duration-200 ease-out ${
+            isModalVisible ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-movie-modal-title"
+            aria-describedby="delete-movie-modal-description"
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-md rounded-2xl border border-[#3B475C] bg-surface p-6 shadow-2xl transition-all duration-200 ease-out ${
+              isModalVisible
+                ? 'translate-y-0 scale-100 opacity-100'
+                : 'translate-y-2 scale-95 opacity-0'
+            }`}
+          >
+            <div className="flex items-start gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#F87171]/30 bg-[#690005]/70 text-[#F87171]">
+                <Trash2 className="h-6 w-6" aria-hidden="true" />
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <h2
+                  id="delete-movie-modal-title"
+                  className="text-lg font-semibold text-[#F9FAFB]"
+                >
+                  Delete Movie?
+                </h2>
+                <p className="mt-1 truncate text-sm font-semibold text-[#FFDAD6]">
+                  {movie.title}
+                </p>
+                <p
+                  id="delete-movie-modal-description"
+                  className="mt-2 text-sm leading-relaxed text-[#A3ABBF]"
+                >
+                  Are you sure you want to delete this movie? This action cannot
+                  be undone.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-6 flex flex-col-reverse gap-3 border-t border-[#3B475C] pt-5 sm:flex-row sm:justify-end">
+              <button
+                ref={cancelButtonRef}
+                type="button"
+                onClick={closeDeleteModal}
+                disabled={deleting}
+                className="min-h-[44px] cursor-pointer rounded-xl border border-[#3B475C] bg-[#141C2B] px-5 py-2.5 text-sm font-semibold text-[#F9FAFB] transition hover:border-[#6E798B] hover:bg-[#3B475C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6E798B] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={handleConfirmDelete}
+                disabled={deleting}
+                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-[#F9FAFB] transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {deleting ? (
+                  <>
+                    <LoaderCircle
+                      className="h-4 w-4 animate-spin"
+                      aria-hidden="true"
+                    />
+                    <span>Deleting...</span>
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    <span>Delete Movie</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
