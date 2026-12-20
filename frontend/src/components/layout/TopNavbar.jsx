@@ -1,4 +1,5 @@
 
+import { useEffect, useRef, useState } from 'react'
 import { NavLink, Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import {
   Clapperboard,
@@ -26,6 +27,46 @@ function TopNavbar() {
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
+  const [isLogoHovered, setIsLogoHovered] = useState(false)
+  const [pupilOffset, setPupilOffset] = useState({ x: 0, y: 0 })
+  const logoRef = useRef(null)
+
+  useEffect(() => {
+    const handleMouseMove = (event) => {
+      const logoEl = logoRef.current
+      if (!logoEl) return
+
+      const rect = logoEl.getBoundingClientRect()
+      const centerX = rect.left + rect.width / 2
+      const centerY = rect.top + rect.height / 2
+
+      const dx = event.clientX - centerX
+      const dy = event.clientY - centerY
+      const angle = Math.atan2(dy, dx)
+      const distance = Math.hypot(dx, dy)
+      const factor = Math.min(distance / 60, 1)
+
+      const maxOffsetX = 2.5
+      const maxOffsetY = 3.5
+
+      setPupilOffset({
+        x: Math.cos(angle) * maxOffsetX * factor,
+        y: Math.sin(angle) * maxOffsetY * factor,
+      })
+    }
+
+    const handleMouseLeaveWindow = () => {
+      setPupilOffset({ x: 0, y: 0 })
+    }
+
+    window.addEventListener('mousemove', handleMouseMove)
+    document.documentElement.addEventListener('mouseleave', handleMouseLeaveWindow)
+
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove)
+      document.documentElement.removeEventListener('mouseleave', handleMouseLeaveWindow)
+    }
+  }, [])
 
   const searchValue =
     location.pathname === '/movies'
@@ -58,9 +99,50 @@ function TopNavbar() {
       <div className="mx-auto flex h-20 max-w-[1600px] items-center justify-between gap-4 px-4 lg:px-6 xl:gap-6">
 
         {/* Brand */}
-        <Link to="/dashboard" className="flex shrink-0 items-center gap-2.5 xl:gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary">
-            <Clapperboard size={22} className="text-white" />
+        <Link
+          to="/dashboard"
+          onMouseEnter={() => setIsLogoHovered(true)}
+          onMouseLeave={() => setIsLogoHovered(false)}
+          className="flex shrink-0 items-center gap-2.5 xl:gap-3"
+        >
+          <div
+            ref={logoRef}
+            className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-primary"
+          >
+            {/* Default state: Two cartoon eyes following cursor */}
+            <div
+              aria-hidden="true"
+              className={`absolute inset-0 flex items-center justify-center gap-1 transition-all duration-200 ease-out ${
+                isLogoHovered
+                  ? 'pointer-events-none invisible scale-75 opacity-0'
+                  : 'visible scale-100 opacity-100'
+              }`}
+            >
+              {[0, 1].map((eyeIndex) => (
+                <span
+                  key={eyeIndex}
+                  className="flex h-4 w-[13px] items-center justify-center rounded-full bg-white shadow-inner"
+                >
+                  <span
+                    className="h-1.5 w-1.5 rounded-full bg-[#101827] transition-transform duration-75 ease-out"
+                    style={{
+                      transform: `translate(${pupilOffset.x}px, ${pupilOffset.y}px)`,
+                    }}
+                  />
+                </span>
+              ))}
+            </div>
+
+            {/* Hover state: Original Clapperboard icon only */}
+            <Clapperboard
+              size={22}
+              aria-hidden="true"
+              className={`text-white transition-all duration-200 ease-out ${
+                isLogoHovered
+                  ? 'visible scale-100 opacity-100'
+                  : 'pointer-events-none invisible scale-75 opacity-0'
+              }`}
+            />
           </div>
 
           <span className="text-xl font-bold tracking-tight">
