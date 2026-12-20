@@ -18,8 +18,12 @@ async function getAllMovies(filters = {}) {
   }
 
   if (genre) {
+    const normalizedGenre = String(genre).trim().toLowerCase();
+
     movies = movies.filter(
-      (movie) => movie.genre.toLowerCase() === genre.toLowerCase()
+      (movie) =>
+        typeof movie.genre === 'string' &&
+        movie.genre.trim().toLowerCase() === normalizedGenre
     );
   }
 
