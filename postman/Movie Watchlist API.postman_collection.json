@@ -1,0 +1,1030 @@
+{
+  "info": {
+    "_postman_id": "a8a85980-3f87-4b68-b626-467506da46e2",
+    "name": "Movie Watchlist API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60952321",
+    "_collection_link": "https://go.postman.co/collection/60952321-a8a85980-3f87-4b68-b626-467506da46e2?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Health Check",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"API health check successful\", function () {",
+              "    const response = pm.response.json();",
+              "",
+              "    pm.expect(response.success).to.eql(true);",
+              "    pm.expect(response.message).to.eql(\"Movie Watchlist API is running.\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "health"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Get All Movies",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Movies list returned successfully\", function () {",
+              "    const response = pm.response.json();",
+              "",
+              "    pm.expect(response.success).to.eql(true);",
+              "    pm.expect(response.data).to.be.an(\"array\");",
+              "});",
+              "",
+              "pm.test(\"Movie count matches returned data\", function () {",
+              "    const response = pm.response.json();",
+              "",
+              "    pm.expect(response.count).to.eql(response.data.length);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/movies",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "movies"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Get Single Movie",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Response has valid JSON structure\", function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response).to.have.property(\"success\", true);",
+              "    pm.expect(response).to.have.property(\"data\").that.is.an(\"object\");",
+              "});",
+              "",
+              "pm.test(\"Returned movie ID and title are correct\", function () {",
+              "    const movie = pm.response.json().data;",
+              "    pm.expect(movie.id).to.eql(\"8855165b-2c9d-4511-b8ba-b6a3dc81b653\");",
+              "    pm.expect(movie.title).to.eql(\"The Shawshank Redemption\");",
+              "});",
+              "",
+              "pm.test(\"Movie fields have correct data types\", function () {",
+              "    const movie = pm.response.json().data;",
+              "    pm.expect(movie.id).to.be.a(\"string\");",
+              "    pm.expect(movie.title).to.be.a(\"string\");",
+              "    pm.expect(movie.releaseYear).to.be.a(\"number\");",
+              "    pm.expect(movie.genre).to.be.a(\"string\");",
+              "    pm.expect(movie.duration).to.be.a(\"number\");",
+              "    pm.expect(movie.status).to.be.oneOf([\"PLANNED\", \"WATCHING\", \"WATCHED\"]);",
+              "    pm.expect(movie.isFavorite).to.be.a(\"boolean\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/movies/8855165b-2c9d-4511-b8ba-b6a3dc81b653",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "movies",
+            "8855165b-2c9d-4511-b8ba-b6a3dc81b653"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Add New Movie",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 201 or 200\", function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+              "});",
+              "",
+              "pm.test(\"Response has valid JSON structure\", function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response).to.have.property(\"success\", true);",
+              "    pm.expect(response).to.have.property(\"message\").that.is.a(\"string\");",
+              "    pm.expect(response).to.have.property(\"data\").that.is.an(\"object\");",
+              "});",
+              "",
+              "pm.test(\"Movie created with generated ID and submitted values\", function () {",
+              "    const movie = pm.response.json().data;",
+              "    pm.expect(movie.id).to.be.a(\"string\").and.not.empty;",
+              "    pm.expect(movie.title).to.eql(\"Postman Test Movie\");",
+              "    pm.expect(movie.releaseYear).to.eql(2025);",
+              "    pm.expect(movie.genre).to.eql(\"Action\");",
+              "    pm.expect(movie.duration).to.eql(120);",
+              "    pm.expect(movie.director).to.eql(\"Test Director\");",
+              "});",
+              "",
+              "pm.test(\"Save created movie ID for other requests\", function () {",
+              "    const movie = pm.response.json().data;",
+              "    pm.environment.set(\"testMovieId\", movie.id);",
+              "});",
+              "",
+              "pm.test(\"Created movie has valid status and favorite flag\", function () {",
+              "    const movie = pm.response.json().data;",
+              "    pm.expect(movie.status).to.be.oneOf([\"PLANNED\", \"WATCHING\", \"WATCHED\"]);",
+              "    pm.expect(movie.isFavorite).to.be.a(\"boolean\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"title\": \"Postman Test Movie\",\r\n  \"releaseYear\": 2025,\r\n  \"genre\": \"Action\",\r\n  \"duration\": 120,\r\n  \"director\": \"Test Director\",\r\n  \"posterUrl\": \"\",\r\n  \"description\": \"Movie created through Postman API testing.\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/movies",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "movies"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Update Movie",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Update success message is returned\", function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response.success).to.eql(true);",
+              "    pm.expect(response.message).to.eql(\"Movie updated successfully.\");",
+              "    pm.expect(response.data).to.be.an(\"object\");",
+              "});",
+              "",
+              "pm.test(\"Updated movie fields are correct\", function () {",
+              "    const movie = pm.response.json().data;",
+              "    pm.expect(movie.id).to.eql(pm.environment.get(\"testMovieId\"));",
+              "    pm.expect(movie.title).to.eql(\"Postman Test Movie Updated\");",
+              "    pm.expect(movie.releaseYear).to.eql(2025);",
+              "    pm.expect(movie.genre).to.eql(\"Drama\");",
+              "    pm.expect(movie.duration).to.eql(125);",
+              "    pm.expect(movie.director).to.eql(\"Updated Test Director\");",
+              "    pm.expect(movie.description).to.eql(\"Updated successfully through Postman.\");",
+              "});",
+              "",
+              "const response = pm.response.json();",
+              "",
+              "if (response.success && response.data && response.data.id) {",
+              "    pm.environment.set(\"testMovieId\", response.data.id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"title\": \"Postman Test Movie Updated\",\r\n  \"releaseYear\": 2025,\r\n  \"genre\": \"Drama\",\r\n  \"duration\": 125,\r\n  \"director\": \"Updated Test Director\",\r\n  \"description\": \"Updated successfully through Postman.\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/movies/{{testMovieId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "movies",
+            "{{testMovieId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Update Movie Copy",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Update success message is returned\", function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response.success).to.eql(true);",
+              "    pm.expect(response.message).to.eql(\"Movie updated successfully.\");",
+              "    pm.expect(response.data).to.be.an(\"object\");",
+              "});",
+              "",
+              "pm.test(\"Status, rating, review and favorite are updated\", function () {",
+              "    const movie = pm.response.json().data;",
+              "    pm.expect(movie.id).to.eql(pm.environment.get(\"testMovieId\"));",
+              "    pm.expect(movie.status).to.eql(\"WATCHING\");",
+              "    pm.expect(movie.rating).to.be.a(\"number\").and.to.eql(9);",
+              "    pm.expect(movie.review).to.eql(\"A great movie. Tested through Postman.\");",
+              "    pm.expect(movie.isFavorite).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"status\": \"WATCHING\",\r\n  \"rating\": 9,\r\n  \"review\": \"A great movie. Tested through Postman.\",\r\n  \"isFavorite\": true\r\n}\r\n\r\n\r\n\r\n  ",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/movies/{{testMovieId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "movies",
+            "{{testMovieId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Update Movie Copy 2",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Update success message is returned\", function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response.success).to.eql(true);",
+              "    pm.expect(response.message).to.eql(\"Movie updated successfully.\");",
+              "    pm.expect(response.data).to.be.an(\"object\");",
+              "});",
+              "",
+              "pm.test(\"Status, rating, review and favorite are updated\", function () {",
+              "    const movie = pm.response.json().data;",
+              "    pm.expect(movie.id).to.eql(pm.environment.get(\"testMovieId\"));",
+              "    pm.expect(movie.status).to.eql(\"WATCHED\");",
+              "    pm.expect(movie.rating).to.be.a(\"number\").and.to.eql(9);",
+              "    pm.expect(movie.review).to.eql(\"A great movie. Tested through Postman.\");",
+              "    pm.expect(movie.isFavorite).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"status\": \"WATCHED\",\r\n  \"rating\": 9,\r\n  \"review\": \"A great movie. Tested through Postman.\",\r\n  \"isFavorite\": true\r\n}\r\n\r\n\r\n\r\n  ",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/movies/{{testMovieId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "movies",
+            "{{testMovieId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Get Movie Statistics",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Statistics response structure is valid\", function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response.success).to.eql(true);",
+              "    pm.expect(response.data).to.be.an(\"object\");",
+              "    pm.expect(response.data).to.have.all.keys(",
+              "        \"totalMovies\", \"watchedCount\", \"averageRating\",",
+              "        \"recentlyAdded\", \"genreDistribution\", \"viewingActivity\", \"totalWatchTime\"",
+              "    );",
+              "});",
+              "",
+              "pm.test(\"Statistics numeric values are valid\", function () {",
+              "    const stats = pm.response.json().data;",
+              "    pm.expect(stats.totalMovies).to.be.a(\"number\").and.to.be.at.least(0);",
+              "    pm.expect(stats.watchedCount).to.be.a(\"number\").and.to.be.at.least(0);",
+              "    pm.expect(stats.watchedCount).to.be.at.most(stats.totalMovies);",
+              "    pm.expect(stats.averageRating).to.be.a(\"number\").and.to.be.within(0, 10);",
+              "    pm.expect(stats.totalWatchTime).to.be.a(\"number\").and.to.be.at.least(0);",
+              "});",
+              "",
+              "pm.test(\"Statistics collections have valid structure\", function () {",
+              "    const stats = pm.response.json().data;",
+              "    pm.expect(stats.recentlyAdded).to.be.an(\"array\");",
+              "    pm.expect(stats.genreDistribution).to.be.an(\"array\");",
+              "    pm.expect(stats.viewingActivity).to.be.an(\"array\");",
+              "    stats.genreDistribution.forEach(function (item) {",
+              "        pm.expect(item.genre).to.be.a(\"string\");",
+              "        pm.expect(item.count).to.be.a(\"number\");",
+              "    });",
+              "    stats.viewingActivity.forEach(function (item) {",
+              "        pm.expect(item.month).to.be.a(\"string\");",
+              "        pm.expect(item.count).to.be.a(\"number\");",
+              "    });",
+              "});",
+              "",
+              "pm.test(\"Genre distribution counts add up to total movies\", function () {",
+              "    const stats = pm.response.json().data;",
+              "    const sum = stats.genreDistribution.reduce(function (total, item) {",
+              "        return total + item.count;",
+              "    }, 0);",
+              "    pm.expect(sum).to.eql(stats.totalMovies);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/statistics",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "statistics"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Search Movies",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Response structure is valid and count matches data\", function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response.success).to.eql(true);",
+              "    pm.expect(response.data).to.be.an(\"array\");",
+              "    pm.expect(response.count).to.eql(response.data.length);",
+              "});",
+              "",
+              "pm.test(\"Every returned movie matches the search term\", function () {",
+              "    const movies = pm.response.json().data;",
+              "    pm.expect(movies.length).to.be.above(0);",
+              "    movies.forEach(function (movie) {",
+              "        const text = (movie.title + \" \" + movie.director + \" \" + movie.description).toLowerCase();",
+              "        pm.expect(text).to.include(\"inception\");",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/movies?search=Inception",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "movies"
+          ],
+          "query": [
+            {
+              "key": "search",
+              "value": "Inception"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Filter Movies by Genre",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Response structure is valid and count matches data\", function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response.success).to.eql(true);",
+              "    pm.expect(response.data).to.be.an(\"array\");",
+              "    pm.expect(response.count).to.eql(response.data.length);",
+              "});",
+              "",
+              "pm.test(\"Every returned movie has genre Action\", function () {",
+              "    pm.response.json().data.forEach(function (movie) {",
+              "        pm.expect(movie.genre).to.eql(\"Action\");",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/movies?genre=Action",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "movies"
+          ],
+          "query": [
+            {
+              "key": "genre",
+              "value": "Action"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Filter Movies by Status",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Response structure is valid and count matches data\", function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response.success).to.eql(true);",
+              "    pm.expect(response.data).to.be.an(\"array\");",
+              "    pm.expect(response.count).to.eql(response.data.length);",
+              "});",
+              "",
+              "pm.test(\"Every returned movie has status WATCHED\", function () {",
+              "    pm.response.json().data.forEach(function (movie) {",
+              "        pm.expect(movie.status).to.eql(\"WATCHED\");",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/movies?status=WATCHED",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "movies"
+          ],
+          "query": [
+            {
+              "key": "status",
+              "value": "WATCHED"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Filter Movies by Year",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Response structure is valid and count matches data\", function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response.success).to.eql(true);",
+              "    pm.expect(response.data).to.be.an(\"array\");",
+              "    pm.expect(response.count).to.eql(response.data.length);",
+              "});",
+              "",
+              "pm.test(\"Every returned movie was released in 2010\", function () {",
+              "    pm.response.json().data.forEach(function (movie) {",
+              "        pm.expect(movie.releaseYear).to.eql(2010);",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/movies?year=2010",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "movies"
+          ],
+          "query": [
+            {
+              "key": "year",
+              "value": "2010"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Filter Movies by Rating",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Response structure is valid and count matches data\", function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response.success).to.eql(true);",
+              "    pm.expect(response.data).to.be.an(\"array\");",
+              "    pm.expect(response.count).to.eql(response.data.length);",
+              "});",
+              "",
+              "pm.test(\"Every returned movie has a rating of at least 9\", function () {",
+              "    pm.response.json().data.forEach(function (movie) {",
+              "        pm.expect(movie.rating).to.be.a(\"number\");",
+              "        pm.expect(movie.rating).to.be.at.least(9);",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/movies?rating=9",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "movies"
+          ],
+          "query": [
+            {
+              "key": "rating",
+              "value": "9"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Filter Movies by Genre and Status",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Response structure is valid and count matches data\", function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response.success).to.eql(true);",
+              "    pm.expect(response.data).to.be.an(\"array\");",
+              "    pm.expect(response.count).to.eql(response.data.length);",
+              "});",
+              "",
+              "pm.test(\"Every returned movie is Action and WATCHED\", function () {",
+              "    pm.response.json().data.forEach(function (movie) {",
+              "        pm.expect(movie.genre).to.eql(\"Action\");",
+              "        pm.expect(movie.status).to.eql(\"WATCHED\");",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/movies?genre=Action&status=WATCHED",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "movies"
+          ],
+          "query": [
+            {
+              "key": "genre",
+              "value": "Action"
+            },
+            {
+              "key": "status",
+              "value": "WATCHED"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Get Non-Existing Movie",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 404\", function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "",
+              "pm.test(\"Error response has expected structure and message\", function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response.success).to.eql(false);",
+              "    pm.expect(response.message).to.eql(\"Movie not found.\");",
+              "    pm.expect(response).to.not.have.property(\"data\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/movies/00000000-0000-0000-0000-000000000000",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "movies",
+            "00000000-0000-0000-0000-000000000000"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Create Movie Without Title",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"Error response has expected structure and message\", function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response.success).to.eql(false);",
+              "    pm.expect(response.message).to.eql(\"Movie title is required.\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"releaseYear\": 2025,\r\n    \"genre\": \"Action\",\r\n    \"duration\": 120,\r\n    \"director\": \"Test Director\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/movies",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "movies"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Create Movie With Invalid Rating",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"Error response has expected structure and message\", function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response.success).to.eql(false);",
+              "    pm.expect(response.message).to.eql(\"Rating must be between 1 and 10.\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"title\": \"Invalid Rating Test\",\r\n    \"rating\": 11\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/movies",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "movies"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Create Movie With Invalid Status",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"Error response has expected structure and message\", function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response.success).to.eql(false);",
+              "    pm.expect(response.message).to.eql(\"Status must be PLANNED, WATCHING, or WATCHED.\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"title\": \"Invalid Status Test\",\r\n    \"status\": \"INVALID_STATUS\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/movies",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "movies"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Delete Postman Test Movie",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Movie deleted successfully\", function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response.success).to.eql(true);",
+              "    pm.expect(response.message).to.be.a(\"string\").and.to.match(/deleted/i);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/movies/{{testMovieId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "movies",
+            "{{testMovieId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Verify Deleted Movie",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 404\", function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "",
+              "pm.test(\"Deleted movie is no longer found\", function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response.success).to.eql(false);",
+              "    pm.expect(response.message).to.eql(\"Movie not found.\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/movies/{{testMovieId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "movies",
+            "{{testMovieId}}"
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}
