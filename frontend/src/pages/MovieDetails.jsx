@@ -203,7 +203,7 @@ function MovieDetails() {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          'Failed to save review. Please try again.'
+        'Failed to save review. Please try again.'
       )
     } finally {
       setSavingReview(false)
@@ -276,7 +276,7 @@ function MovieDetails() {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          'Failed to delete movie. Please try again.'
+        'Failed to delete movie. Please try again.'
       )
       setDeleting(false)
       setIsModalVisible(false)
@@ -329,9 +329,8 @@ function MovieDetails() {
               type="button"
               onClick={handleFavoriteToggle}
               aria-label="Toggle favorite"
-              className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#3B475C] bg-surface px-4 text-sm font-semibold transition hover:bg-[#3B475C] ${
-                movie.isFavorite ? 'text-primary' : 'text-[#A3ABBF]'
-              }`}
+              className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#3B475C] bg-surface px-4 text-sm font-semibold transition hover:bg-[#3B475C] ${movie.isFavorite ? 'text-primary' : 'text-[#A3ABBF]'
+                }`}
             >
               <Heart
                 className={`h-4 w-4 ${movie.isFavorite ? 'fill-current' : ''}`}
@@ -399,9 +398,8 @@ function MovieDetails() {
           <div className="flex min-w-0 flex-1 flex-col gap-3 pb-1">
             <div className="flex flex-wrap items-center gap-3">
               <span
-                className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold tracking-[0.4px] ${
-                  statusBadgeStyles[status] || 'bg-surface text-[#A3ABBF]'
-                }`}
+                className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold tracking-[0.4px] ${statusBadgeStyles[status] || 'bg-surface text-[#A3ABBF]'
+                  }`}
               >
                 {status}
               </span>
@@ -480,11 +478,10 @@ function MovieDetails() {
                     aria-pressed={isActive}
                     disabled={updatingField}
                     onClick={() => handleStatusSelect(step)}
-                    className={`min-h-[44px] cursor-pointer rounded-xl border px-3 text-xs font-semibold tracking-[0.25px] transition ${
-                      isActive
-                        ? activeStatusButtonStyles[step]
-                        : 'border-[#3B475C] bg-[#141C2B] text-[#A3ABBF] hover:text-[#F9FAFB]'
-                    }`}
+                    className={`min-h-[44px] cursor-pointer rounded-xl border px-3 text-xs font-semibold tracking-[0.25px] transition ${isActive
+                      ? activeStatusButtonStyles[step]
+                      : 'border-[#3B475C] bg-[#141C2B] text-[#A3ABBF] hover:text-[#F9FAFB]'
+                      }`}
                   >
                     {step}
                   </button>
@@ -534,11 +531,10 @@ function MovieDetails() {
                     aria-checked={rating === value}
                     role="radio"
                     onClick={() => handleRatingSelect(value)}
-                    className={`min-h-[44px] cursor-pointer rounded-xl text-sm font-semibold tabular-nums transition-colors duration-150 ${
-                      isSelected
-                        ? 'bg-rating text-[#101827]'
-                        : 'border border-[#3B475C] bg-[#141C2B] text-[#A3ABBF] hover:border-rating/60 hover:text-[#F9FAFB]'
-                    }`}
+                    className={`min-h-[44px] cursor-pointer rounded-xl text-sm font-semibold tabular-nums transition-colors duration-150 ${isSelected
+                      ? 'bg-rating text-[#101827]'
+                      : 'border border-[#3B475C] bg-[#141C2B] text-[#A3ABBF] hover:border-rating/60 hover:text-[#F9FAFB]'
+                      }`}
                   >
                     {value}
                   </button>
@@ -552,14 +548,14 @@ function MovieDetails() {
         <section className="flex flex-col gap-4 rounded-2xl border border-[#3B475C] bg-surface p-6 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-semibold text-[#F9FAFB]">
-              Personal review
+              Review
             </h2>
             <span className="text-sm text-[#A3ABBF]">
               {savingReview
                 ? 'Saving...'
                 : hasUnsavedReview
                   ? 'Unsaved changes'
-                  : 'Saved locally to movies.json'}
+                  : ''}
             </span>
           </div>
 
@@ -599,9 +595,8 @@ function MovieDetails() {
       {showDeleteModal && (
         <div
           onClick={closeDeleteModal}
-          className={`fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm transition-opacity duration-200 ease-out ${
-            isModalVisible ? 'opacity-100' : 'opacity-0'
-          }`}
+          className={`fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm transition-opacity duration-200 ease-out ${isModalVisible ? 'opacity-100' : 'opacity-0'
+            }`}
         >
           <div
             role="dialog"
@@ -609,11 +604,10 @@ function MovieDetails() {
             aria-labelledby="delete-movie-modal-title"
             aria-describedby="delete-movie-modal-description"
             onClick={(e) => e.stopPropagation()}
-            className={`w-full max-w-md rounded-2xl border border-[#3B475C] bg-surface p-6 shadow-2xl transition-all duration-200 ease-out ${
-              isModalVisible
-                ? 'translate-y-0 scale-100 opacity-100'
-                : 'translate-y-2 scale-95 opacity-0'
-            }`}
+            className={`w-full max-w-md rounded-2xl border border-[#3B475C] bg-surface p-6 shadow-2xl transition-all duration-200 ease-out ${isModalVisible
+              ? 'translate-y-0 scale-100 opacity-100'
+              : 'translate-y-2 scale-95 opacity-0'
+              }`}
           >
             <div className="flex items-start gap-4">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#F87171]/30 bg-[#690005]/70 text-[#F87171]">
