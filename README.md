@@ -375,6 +375,14 @@ postman/Movie Watchlist API.postman_collection.json
 
 > **Testing Note:** Automated assertions are implemented inside the Postman collection (`pm.test(...)` scripts). No separate automated unit-test or integration-test runner is configured in the project, and the backend `npm test` script is currently a placeholder.
 
+### Postman Collection Test Results
+
+The Postman Collection Runner completed successfully with **58 passed tests and 0 failed tests**.
+
+<p align="center">
+  <img src="postman/test%20results.png" alt="Postman Collection Runner showing 58 passed tests and 0 failed tests" width="90%" />
+</p>
+
 ---
 
 ## Data Storage and Data Model
